@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ton</title>
+<meta name="theme-color" content="#f6f4ef">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<style>
+:root{--bg:#f6f4ef;--card:#fff;--ink:#1f2a30;--muted:#6b7780;--acc:#0f8b8d;--acc2:#e3f3f2;--ok:#2e9e5b;--warn:#e07a3f;--line:#e5e1d8}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{display:flex;align-items:center;justify-content:space-between;padding:14px 18px 6px}
+header h1{font-size:22px;margin:0;letter-spacing:.5px}
+.chip{background:var(--acc2);color:var(--acc);font-weight:600;font-size:13px;padding:5px 10px;border-radius:20px}
+main{padding:6px 14px 96px;max-width:560px;margin:0 auto}
+section{display:none}section.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+.lbl{font-size:13px;color:var(--muted)}
+.big{font-size:44px;font-weight:700;line-height:1.1}
+.fb{font-size:20px;font-weight:600;min-height:28px;margin-top:6px}
+.fb.up{color:var(--warn)}.fb.down{color:var(--warn)}.fb.ok{color:var(--ok)}
+canvas{width:100%;height:220px;display:block;background:var(--card);border:1px solid var(--line);border-radius:16px;margin-bottom:10px}
+.holdbar{height:10px;background:var(--line);border-radius:6px;overflow:hidden;margin-bottom:12px}
+.holdbar div{height:100%;width:0;background:var(--ok);transition:width .08s linear}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+button{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:11px 14px;border-radius:12px;font-weight:600;flex:1;min-width:0}
+button:active{transform:scale(.98)}
+button.primary{background:var(--acc);border-color:var(--acc);color:#fff}
+button.sel{background:var(--acc2);border-color:var(--acc);color:var(--acc)}
+button.sm{flex:0 0 auto;padding:8px 12px}
+.mini{font-size:14px;color:var(--muted);margin-bottom:10px}
+details{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 14px;margin-bottom:12px}
+summary{font-weight:600;cursor:pointer}
+details li{margin:6px 0;color:#38454d}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px}
+.steps button{padding:10px 4px}
+.inline{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.val{font-size:24px;font-weight:700;min-width:70px;text-align:center}
+.bars{display:flex;align-items:flex-end;gap:4px;height:110px;margin-top:8px}
+.bar{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
+.bar i{display:block;width:100%;background:var(--acc);border-radius:4px 4px 0 0;min-height:2px}
+.bar span{font-size:10px;color:var(--muted);margin-top:3px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.stats b{display:block;font-size:22px}
+.warnbox{background:#fff6ec;border:1px solid #f3d2b3;color:#8a4a1c;border-radius:12px;padding:10px 12px;font-size:14px;margin-bottom:10px}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:rgba(255,255,255,.96);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom));backdrop-filter:blur(6px)}
+nav button{border:0;background:none;flex:1;padding:8px 2px;font-size:13px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:2px}
+nav button .ic{font-size:20px}
+nav button.on{color:var(--acc)}
+.modal{position:fixed;inset:0;background:rgba(31,42,48,.35);display:none;align-items:center;justify-content:center;padding:18px;z-index:10}
+.modal.on{display:flex}
+.modal .card{max-width:420px;width:100%}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-size:15px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:20;max-width:90%;text-align:center}
+.toast.on{opacity:1}
+.ver{text-align:center;color:var(--muted);font-size:12px;margin-top:10px}
+</style>
+</head>
+<body>
+<header><h1>🎵 Ton</h1><span class="chip" id="lvlChip">Razina 1</span></header>
+<main>
+
+<!-- POGODI -->
+<section id="v-pogodi" class="on">
+  <div class="card">
+    <div class="inline"><div><div class="lbl">Ciljani ton</div><div class="big" id="pTarget">—</div></div>
+    <div style="text-align:right"><div class="lbl">Danas</div><div style="font-size:20px;font-weight:700" id="pToday">0/0</div></div></div>
+    <div class="fb" id="pFb">Pritisni Start, slušaj ton, pa ga otpjevaj.</div>
+  </div>
+  <canvas id="pCv"></canvas>
+  <div class="holdbar"><div id="pHold"></div></div>
+  <div class="row">
+    <button class="primary" id="pStart">Start</button>
+    <button id="pReplay">🔁 Ponovi ton</button>
+    <button id="pSkip">Preskoči</button>
+  </div>
+  <div class="mini" id="pLvlInfo"></div>
+  <details><summary>Kako vježbati</summary><ul>
+    <li>Pjevuši na <b>„mmm“</b> ili <b>„ng“</b>. Tako je lakše nego s otvorenim samoglasnicima.</li>
+    <li>Ne skači na ton. Kreni malo ispod i <b>klizi</b> gore dok linija ne uđe u zelenu zonu.</li>
+    <li>Gledaj liniju: oko uči uho. Kad uđeš u zonu, zadrži ton dok se traka ne napuni.</li>
+    <li>Tiho i opušteno. Nemoj forsirati glasnoću.</li>
+    <li>10 minuta dnevno je bolje nego sat vremena jednom tjedno.</li>
+  </ul></details>
+</section>
+
+<!-- BORDUN -->
+<section id="v-bordun">
+  <div class="warnbox">🎧 Ovdje koristi slušalice, inače mikrofon čuje bordun umjesto tebe.</div>
+  <div class="card">
+    <div class="inline"><div><div class="lbl">Pjevaj</div><div class="big" id="bTarget">—</div></div>
+    <div style="text-align:right"><div class="lbl">Pjevaš</div><div style="font-size:26px;font-weight:700" id="bSung">—</div></div></div>
+    <div class="fb" id="bFb">Pokreni bordun i pjevaj isti ton (do).</div>
+  </div>
+  <canvas id="bCv"></canvas>
+  <div class="steps" id="bSteps"></div>
+  <div class="row">
+    <button class="primary" id="bToggle">▶ Pokreni bordun</button>
+    <button id="bHear">Čuj ton</button>
+  </div>
+  <div class="card inline"><div><div class="lbl">Osnovni ton borduna</div></div>
+    <div class="inline"><button class="sm" id="bDown">−</button><div class="val" id="bRoot">C3</div><button class="sm" id="bUp">+</button></div></div>
+</section>
+
+<!-- SLUSAJ -->
+<section id="v-slusaj">
+  <div class="card" style="text-align:center">
+    <div class="lbl">Trenutni ton</div>
+    <div class="big" id="sNote">—</div>
+    <div class="fb" id="sCents" style="color:var(--muted)">Uključi mikrofon i pjevaj.</div>
+  </div>
+  <canvas id="sCv" style="height:300px"></canvas>
+  <div class="row"><button class="primary" id="sMic">🎤 Uključi mikrofon</button></div>
+  <div class="mini">Ovdje slobodno pjevaš i gledaš gdje si. Probaj polako pjevati ljestvicu i vidi jesu li ti stepenice ravne.</div>
+</section>
+
+<!-- NAPREDAK -->
+<section id="v-napredak">
+  <div class="card">
+    <div class="lbl">Danas</div>
+    <div class="stats" style="margin-top:6px">
+      <div><b id="nA">0</b><span class="lbl">pokušaja</span></div>
+      <div><b id="nH">0%</b><span class="lbl">pogodaka</span></div>
+      <div><b id="nD">—</b><span class="lbl">prosj. odstupanje</span></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="lbl">Zadnjih 14 dana (% pogodaka)</div>
+    <div class="bars" id="nBars"></div>
+  </div>
+  <div class="card">
+    <div class="lbl" style="margin-bottom:8px">Razina</div>
+    <div class="row" id="nLvls"></div>
+    <div class="mini" id="nLvlDesc" style="margin:0"></div>
+  </div>
+  <div class="card">
+    <div class="inline"><div><div class="lbl">Sredina tvog raspona</div></div>
+      <div class="inline"><button class="sm" id="nDown">−</button><div class="val" id="nCenter">—</div><button class="sm" id="nUp">+</button></div></div>
+    <div class="row" style="margin:10px 0 0"><button id="nCalib">🎤 Otpjevaj ugodan ton</button></div>
+  </div>
+  <div class="row"><button id="nReset">Obriši napredak</button></div>
+  <div class="ver" id="ver"></div>
+</section>
+</main>
+
+<nav>
+  <button data-v="pogodi" class="on"><span class="ic">🎯</span>Pogodi</button>
+  <button data-v="bordun"><span class="ic">🎼</span>Bordun</button>
+  <button data-v="slusaj"><span class="ic">📈</span>Slušaj</button>
+  <button data-v="napredak"><span class="ic">📊</span>Napredak</button>
+</nav>
+
+<div class="modal" id="setup"><div class="card">
+  <h2 style="margin:0 0 6px">Dobrodošao 👋</h2>
+  <p style="margin:0 0 12px;color:#38454d">Prvo ću namjestiti tonove tvom glasu. Pritisni gumb i 3 sekunde pjevuši neki ugodan ton, otprilike na visini na kojoj pričaš.</p>
+  <div class="row"><button class="primary" id="sCalib">🎤 Otpjevaj ugodan ton</button></div>
+  <div class="row"><button id="sMale">Muški glas (C3)</button><button id="sFemale">Ženski glas (C4)</button></div>
+</div></div>
+
+<div class="modal" id="calib"><div class="card" style="text-align:center">
+  <div class="lbl">Pjevuši „mmm“ ugodno i opušteno</div>
+  <div class="big" id="cNote">…</div>
+  <div class="holdbar" style="margin-top:12px"><div id="cBar"></div></div>
+  <button id="cCancel">Odustani</button>
+</div></div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const VERSION = '1.0.0';
+const $ = s => document.querySelector(s);
+const NAMES = ['C','Cis','D','Dis','E','F','Fis','G','Gis','A','B','H'];
+const SOLF = ['do','re','mi','fa','sol','la','si','do'];
+const MAJOR = [0,2,4,5,7,9,11,12];
+const LEVELS = [null,
+  {span:2, tol:50, hold:0.6},
+  {span:3, tol:40, hold:0.8},
+  {span:5, tol:30, hold:1.0},
+  {span:7, tol:25, hold:1.0},
+  {span:9, tol:20, hold:1.2},
+  {span:12,tol:15, hold:1.2}];
+const noteName = m => { const r = Math.round(m); return NAMES[((r%12)+12)%12] + (Math.floor(r/12)-1); };
+const isNatural = m => [0,2,4,5,7,9,11].includes(((m%12)+12)%12);
+const mtof = m => 440*Math.pow(2,(m-69)/12);
+const ftom = f => 69 + 12*Math.log2(f/440);
+const today = () => new Date().toLocaleDateString('sv-SE');
+
+// ---------- storage ----------
+const KEY = 'ton.v1';
+let store = {center:null, level:1, recent:[], days:{}};
+try { const s = JSON.parse(localStorage.getItem(KEY)); if (s) store = Object.assign(store, s); } catch(e){}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch(e){} };
+function dayRec(){ const k = today(); return store.days[k] || (store.days[k] = {a:0,h:0,dev:0,n:0}); }
+
+function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('on'); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove('on'),2200); }
+
+// ---------- audio ----------
+let ctx=null, analyser=null, buf=null, yinD=null, deafUntil=0;
+async function ensureCtx(){
+  if(!ctx) ctx = new (window.AudioContext||window.webkitAudioContext)();
+  if(ctx.state==='suspended') await ctx.resume();
+}
+async function ensureMic(){
+  await ensureCtx();
+  if(analyser) return true;
+  try{
+    const st = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+    const src = ctx.createMediaStreamSource(st);
+    analyser = ctx.createAnalyser(); analyser.fftSize = 2048;
+    src.connect(analyser);
+    buf = new Float32Array(analyser.fftSize);
+    yinD = new Float32Array(1100);
+    return true;
+  }catch(e){ toast('Treba mi pristup mikrofonu 🎤'); return false; }
+}
+function voice(f, t, dur, vol){
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0,t);
+  g.gain.linearRampToValueAtTime(vol,t+0.03);
+  g.gain.setTargetAtTime(0,t+dur-0.12,0.05);
+  const lp = ctx.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=Math.min(4000,f*6);
+  const o1 = ctx.createOscillator(); o1.type='triangle'; o1.frequency.value=f;
+  const o2 = ctx.createOscillator(); o2.type='sine'; o2.frequency.value=f*2;
+  const g2 = ctx.createGain(); g2.gain.value=0.25;
+  o1.connect(lp); o2.connect(g2); g2.connect(lp); lp.connect(g); g.connect(ctx.destination);
+  o1.start(t); o2.start(t); o1.stop(t+dur+0.4); o2.stop(t+dur+0.4);
+}
+function playNote(m, dur=1.3){
+  const t = ctx.currentTime+0.02;
+  voice(mtof(m), t, dur, 0.35);
+  deafUntil = performance.now() + (dur+0.35)*1000;
+  return new Promise(r=>setTimeout(r,(dur+0.35)*1000));
+}
+function chime(){
+  const t = ctx.currentTime+0.01;
+  [[1046.5,0],[1568,0.11]].forEach(([f,d])=>{
+    const o=ctx.createOscillator(), g=ctx.createGain();
+    o.type='sine'; o.frequency.value=f;
+    g.gain.setValueAtTime(0,t+d); g.gain.linearRampToValueAtTime(0.15,t+d+0.01); g.gain.exponentialRampToValueAtTime(0.001,t+d+0.35);
+    o.connect(g); g.connect(ctx.destination); o.start(t+d); o.stop(t+d+0.4);
+  });
+  deafUntil = performance.now()+600;
+}
+let drone=null;
+function startDrone(m){
+  stopDrone();
+  const f=mtof(m), g=ctx.createGain(); g.gain.value=0;
+  g.gain.linearRampToValueAtTime(0.12, ctx.currentTime+0.4);
+  const lp=ctx.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=Math.min(2500,f*5);
+  const oscs=[[f,'triangle',1],[f*2,'sine',0.2],[f*1.5,'sine',0.08]].map(([fr,ty,v])=>{
+    const o=ctx.createOscillator(), gg=ctx.createGain(); o.type=ty; o.frequency.value=fr; gg.gain.value=v;
+    o.connect(gg); gg.connect(lp); o.start(); return o; });
+  lp.connect(g); g.connect(ctx.destination);
+  drone={g,oscs};
+}
+function stopDrone(){
+  if(!drone) return;
+  const {g,oscs}=drone; const t=ctx.currentTime;
+  g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value,t); g.gain.linearRampToValueAtTime(0,t+0.3);
+  oscs.forEach(o=>o.stop(t+0.35)); drone=null;
+}
+
+// ---------- pitch detection (YIN) ----------
+const RMS_MIN = 0.008;
+function detectPitch(b, sr){
+  let rms=0; for(let i=0;i<b.length;i++) rms+=b[i]*b[i];
+  rms=Math.sqrt(rms/b.length); if(rms<RMS_MIN) return null;
+  const W=1024, tauMin=Math.floor(sr/1000), tauMax=Math.min(W-1,Math.floor(sr/65));
+  const d=yinD;
+  for(let tau=1;tau<=tauMax;tau++){ let s=0; for(let i=0;i<W;i++){ const x=b[i]-b[i+tau]; s+=x*x; } d[tau]=s; }
+  d[0]=1; let run=0;
+  for(let tau=1;tau<=tauMax;tau++){ run+=d[tau]; d[tau]= run ? d[tau]*tau/run : 1; }
+  let tau=-1;
+  for(let t=tauMin;t<=tauMax;t++){ if(d[t]<0.15){ while(t+1<=tauMax && d[t+1]<d[t]) t++; tau=t; break; } }
+  if(tau<2) return null;
+  const x0=d[tau-1], x1=d[tau], x2= tau+1<=tauMax ? d[tau+1] : x1;
+  const den=x0+x2-2*x1; const shift= den ? (x0-x2)/(2*den) : 0;
+  return sr/(tau+shift);
+}
+let hist=[], misses=0;
+function smooth(m){
+  if(m==null){ if(++misses>3) hist=[]; return null; }
+  misses=0; hist.push(m); if(hist.length>5) hist.shift();
+  if(hist.length<3) return null;
+  const s=[...hist].sort((a,b)=>a-b); return s[s.length>>1];
+}
+
+// ---------- drawing ----------
+function drawTrace(cv, pts, o){
+  const dpr=window.devicePixelRatio||1, w=cv.clientWidth, h=cv.clientHeight;
+  if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){ cv.width=Math.round(w*dpr); cv.height=Math.round(h*dpr); }
+  const g=cv.getContext('2d'); g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,w,h);
+  const Y=v=>h-(v-o.min)/(o.max-o.min)*h;
+  g.font='11px system-ui'; g.textBaseline='middle';
+  if(o.grid){
+    for(let v=Math.ceil(o.min/o.grid)*o.grid; v<=o.max; v+=o.grid){
+      const lab=o.label?o.label(v):''; const y=Y(v);
+      g.strokeStyle= lab ? '#e5e1d8' : '#f1eee8'; g.lineWidth=1;
+      g.beginPath(); g.moveTo(0,y); g.lineTo(w,y); g.stroke();
+      if(lab){ g.fillStyle='#9aa4aa'; g.fillText(lab,6,y-7); }
+    }
+  }
+  if(o.band){
+    const y1=Y(o.band[1]), y2=Y(o.band[0]);
+    g.fillStyle='rgba(46,158,91,.15)'; g.fillRect(0,y1,w,y2-y1);
+    g.strokeStyle='rgba(46,158,91,.7)'; g.lineWidth=1.5; const yc=Y((o.band[0]+o.band[1])/2);
+    g.beginPath(); g.moveTo(0,yc); g.lineTo(w,yc); g.stroke();
+  }
+  const now=performance.now()/1000, win=o.win||5;
+  g.lineWidth=3; g.lineCap='round'; g.lineJoin='round'; g.strokeStyle='#0f8b8d';
+  g.beginPath(); let pen=false, last=null;
+  for(const p of pts){
+    if(p.v==null){ pen=false; continue; }
+    const x=(p.t-(now-win))/win*w, y=Y(Math.max(o.min,Math.min(o.max,p.v)));
+    if(!pen){ g.moveTo(x,y); pen=true; } else g.lineTo(x,y);
+    last={x,y,v:p.v};
+  }
+  g.stroke();
+  const tail=pts[pts.length-1];
+  if(last && tail && tail.v!=null){
+    const inB=o.band && last.v>=o.band[0] && last.v<=o.band[1];
+    g.fillStyle= inB ? '#2e9e5b' : '#e07a3f';
+    g.beginPath(); g.arc(last.x,last.y,7,0,Math.PI*2); g.fill();
+  }
+}
+const trim=(arr,t)=>{ while(arr.length && arr[0].t<t-6) arr.shift(); };
+const centsLabel=v=> v===0 ? 'cilj' : (v%100===0 ? (v>0?'+':'')+(v/100) : '');
+
+// ---------- views ----------
+let view='pogodi';
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.v));
+function show(v){
+  if(v===view) return;
+  if(view==='pogodi') pStop();
+  if(view==='bordun') bOff();
+  view=v;
+  document.querySelectorAll('section').forEach(s=>s.classList.toggle('on', s.id==='v-'+v));
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on', b.dataset.v===v));
+  if(v==='napredak') renderProgress();
+  if(v==='bordun') renderBordun();
+}
+
+// ---------- POGODI ----------
+const P={phase:'idle', target:null, prev:null, t0:0, hold:0, out:0, devs:[], trace:[], oct:0, timer:null, run:0};
+function L(){ return LEVELS[store.level]; }
+function updHeader(){
+  $('#lvlChip').textContent='Razina '+store.level;
+  const l=L(); $('#pLvlInfo').textContent=`Razina ${store.level}: tonovi ±${l.span} polutona oko ${noteName(store.center??48)}, tolerancija ±${l.tol} centi, drži ${l.hold}s.`;
+  const d=store.days[today()]; $('#pToday').textContent= d ? `${d.h}/${d.a}` : '0/0';
+}
+function pickTarget(){
+  const c=store.center??48, s=L().span; let m;
+  do { m=c+Math.round(Math.random()*2*s)-s; } while(m===P.prev && s>0);
+  P.prev=m; return m;
+}
+async function pRound(newTarget=true){
+  clearTimeout(P.timer);
+  const run=++P.run;
+  if(newTarget) P.target=pickTarget();
+  P.phase='playing'; P.hold=0; P.out=0; P.devs=[]; P.trace=[];
+  $('#pTarget').textContent=noteName(P.target);
+  setFb('🔊 Slušaj…','');
+  $('#pHold').style.width='0';
+  await playNote(P.target);
+  if(run!==P.run || P.phase!=='playing') return;
+  P.phase='listening'; P.t0=performance.now()/1000;
+  setFb('Sad ti… (mmm)','');
+}
+function setFb(t,c){ const e=$('#pFb'); e.textContent=t; e.className='fb '+(c||''); }
+function pFinish(hit){
+  P.phase='result';
+  const d=dayRec(); d.a++;
+  if(hit){
+    d.h++; const dev=P.devs.reduce((a,b)=>a+b,0)/Math.max(1,P.devs.length);
+    d.dev+=dev; d.n++; chime();
+    const oc= P.oct ? (P.oct<0?' (oktavu niže, i to vrijedi)':' (oktavu više)') : '';
+    setFb(`✅ Pogodak! ±${Math.round(dev)} c${oc}`,'ok');
+  } else setFb(`Ovaj put nije. Bio je ${noteName(P.target)}, idemo dalje.`,'up');
+  store.recent.push(hit?1:0); if(store.recent.length>10) store.recent.shift();
+  if(store.recent.length>=10 && store.recent.reduce((a,b)=>a+b,0)>=8 && store.level<6){
+    store.level++; store.recent=[]; setTimeout(()=>toast(`🎉 Nova razina: ${store.level}!`),400);
+  }
+  save(); updHeader();
+  P.timer=setTimeout(()=>{ if(view==='pogodi' && P.phase==='result') pRound(true); }, hit?1300:2200);
+}
+function pTick(m,dt,now){
+  const t=now/1000;
+  if(P.phase==='listening'){
+    let v=null;
+    if(m!=null){ const c=(m-P.target)*100; P.oct=Math.round(c/1200); v=c-P.oct*1200; }
+    P.trace.push({t,v}); trim(P.trace,t);
+    const l=L();
+    if(v!=null && Math.abs(v)<=l.tol){ P.hold+=dt; P.out=0; P.devs.push(Math.abs(v)); setFb('Drži… 👌','ok'); }
+    else {
+      P.out+=dt; if(P.out>0.18){ P.hold=0; P.devs=[]; }
+      if(v==null) { if(P.out>0.4) setFb('Pjevaj… (mmm)',''); }
+      else if(v>0) setFb(`Previsoko ↓ spusti se (+${Math.round(v)} c)`,'down');
+      else setFb(`Prenisko ↑ podigni (${Math.round(v)} c)`,'up');
+    }
+    $('#pHold').style.width=Math.min(100,P.hold/l.hold*100)+'%';
+    if(P.hold>=l.hold) pFinish(true);
+    else if(t-P.t0>12) pFinish(false);
+  }
+  const tol=L().tol;
+  drawTrace($('#pCv'), P.trace, {min:-450,max:450,band:[-tol,tol],grid:50,label:centsLabel});
+}
+function pStop(){ P.run++; clearTimeout(P.timer); P.phase='idle'; $('#pStart').textContent='Start'; $('#pStart').classList.add('primary'); setFb('Pauza. Pritisni Start za nastavak.',''); releaseWake(); }
+$('#pStart').onclick=async()=>{
+  if(P.phase!=='idle'){ pStop(); return; }
+  if(!(await ensureMic())) return;
+  $('#pStart').textContent='Stop'; $('#pStart').classList.remove('primary');
+  wake(); pRound(true);
+};
+$('#pReplay').onclick=async()=>{ if(P.phase==='idle'||P.target==null) return; pRound(false); };
+$('#pSkip').onclick=async()=>{ if(P.phase==='idle') return; pRound(true); };
+
+// ---------- BORDUN ----------
+const B={on:false, root:null, step:0, trace:[]};
+function renderBordun(){
+  if(B.root==null) B.root=store.center??48;
+  $('#bRoot').textContent=noteName(B.root);
+  const box=$('#bSteps'); box.innerHTML='';
+  SOLF.forEach((s,i)=>{ const b=document.createElement('button'); b.textContent=s+(i===7?'′':''); b.className= i===B.step?'sel':'';
+    b.onclick=()=>{ B.step=i; renderBordun(); if(B.on) playNote(bTarget(),0.9); }; box.appendChild(b); });
+  $('#bTarget').textContent=SOLF[B.step]+' · '+noteName(bTarget());
+}
+const bTarget=()=>B.root+MAJOR[B.step];
+function bOff(){ if(ctx) stopDrone(); B.on=false; $('#bToggle').textContent='▶ Pokreni bordun'; $('#bToggle').classList.add('primary'); releaseWake(); }
+$('#bToggle').onclick=async()=>{
+  if(B.on){ bOff(); return; }
+  if(!(await ensureMic())) return;
+  startDrone(B.root); B.on=true; wake();
+  $('#bToggle').textContent='■ Zaustavi'; $('#bToggle').classList.remove('primary');
+};
+$('#bHear').onclick=async()=>{ await ensureCtx(); playNote(bTarget(),1.0); };
+$('#bDown').onclick=()=>{ B.root--; renderBordun(); if(B.on) startDrone(B.root); };
+$('#bUp').onclick=()=>{ B.root++; renderBordun(); if(B.on) startDrone(B.root); };
+function bTick(m,dt,now){
+  const t=now/1000;
+  if(B.on){
+    let v=null;
+    if(m!=null){ const c=(m-bTarget())*100; const oc=Math.round(c/1200); v=c-oc*1200; $('#bSung').textContent=noteName(m); }
+    else $('#bSung').textContent='—';
+    B.trace.push({t,v}); trim(B.trace,t);
+    const e=$('#bFb');
+    if(v==null){ e.textContent='Pjevaj…'; e.className='fb'; }
+    else if(Math.abs(v)<=20){ e.textContent='Točno 👌'; e.className='fb ok'; }
+    else if(v>0){ e.textContent=`Previsoko ↓ (+${Math.round(v)} c)`; e.className='fb down'; }
+    else { e.textContent=`Prenisko ↑ (${Math.round(v)} c)`; e.className='fb up'; }
+  }
+  drawTrace($('#bCv'), B.trace, {min:-450,max:450,band:[-20,20],grid:50,label:centsLabel});
+}
+
+// ---------- SLUSAJ ----------
+const S={trace:[]};
+$('#sMic').onclick=async()=>{ if(await ensureMic()){ $('#sMic').textContent='🎤 Mikrofon je uključen'; $('#sMic').classList.remove('primary'); wake(); } };
+function sTick(m,dt,now){
+  const t=now/1000;
+  if(analyser){
+    S.trace.push({t,v:m}); trim(S.trace,t);
+    if(m!=null){ $('#sNote').textContent=noteName(m); const c=Math.round((m-Math.round(m))*100); $('#sCents').textContent=(c>0?'+':'')+c+' centi'; }
+  }
+  const c=store.center??48;
+  drawTrace($('#sCv'), S.trace, {min:c-12.5,max:c+12.5,grid:1,label:v=>isNatural(v)?noteName(v):'', win:6});
+}
+
+// ---------- CALIBRATION ----------
+const C={on:false, vals:[], t:0};
+async function startCalib(){
+  if(!(await ensureMic())) return;
+  $('#setup').classList.remove('on'); $('#calib').classList.add('on');
+  C.on=true; C.vals=[]; C.t=0; $('#cNote').textContent='…'; $('#cBar').style.width='0';
+}
+function cTick(m,dt){
+  if(m!=null){ C.vals.push(m); C.t+=dt; $('#cNote').textContent=noteName(m); }
+  $('#cBar').style.width=Math.min(100,C.t/2.5*100)+'%';
+  if(C.t>=2.5){
+    C.on=false; const s=[...C.vals].sort((a,b)=>a-b);
+    store.center=Math.round(s[s.length>>1]); store.recent=[]; save();
+    $('#calib').classList.remove('on'); toast('Sredina raspona: '+noteName(store.center)); updHeader(); renderProgress(); B.root=null;
+  }
+}
+$('#cCancel').onclick=()=>{ C.on=false; $('#calib').classList.remove('on'); if(store.center==null) $('#setup').classList.add('on'); };
+$('#sCalib').onclick=startCalib; $('#nCalib').onclick=startCalib;
+$('#sMale').onclick=()=>{ store.center=48; save(); $('#setup').classList.remove('on'); updHeader(); };
+$('#sFemale').onclick=()=>{ store.center=60; save(); $('#setup').classList.remove('on'); updHeader(); };
+
+// ---------- NAPREDAK ----------
+function renderProgress(){
+  const d=store.days[today()]||{a:0,h:0,dev:0,n:0};
+  $('#nA').textContent=d.a; $('#nH').textContent= d.a?Math.round(d.h/d.a*100)+'%':'0%';
+  $('#nD').textContent= d.n? Math.round(d.dev/d.n)+' c':'—';
+  const bars=$('#nBars'); bars.innerHTML='';
+  for(let i=13;i>=0;i--){
+    const dt=new Date(); dt.setDate(dt.getDate()-i); const k=dt.toLocaleDateString('sv-SE'); const r=store.days[k];
+    const pct= r&&r.a ? r.h/r.a*100 : 0;
+    const el=document.createElement('div'); el.className='bar';
+    el.innerHTML=`<i style="height:${Math.max(2,pct)}%;opacity:${r&&r.a?1:.25}"></i><span>${dt.getDate()}.</span>`;
+    el.title= r ? `${r.h}/${r.a}` : ''; bars.appendChild(el);
+  }
+  const lv=$('#nLvls'); lv.innerHTML='';
+  for(let i=1;i<=6;i++){ const b=document.createElement('button'); b.textContent=i; b.className='sm'+(i===store.level?' sel':''); b.style.flex='1';
+    b.onclick=()=>{ store.level=i; store.recent=[]; save(); updHeader(); renderProgress(); }; lv.appendChild(b); }
+  const l=L(); $('#nLvlDesc').textContent=`±${l.span} polutona · tolerancija ±${l.tol} c · drži ${l.hold}s. Sljedeća razina se otključava kad pogodiš 8 od zadnjih 10.`;
+  $('#nCenter').textContent= store.center!=null ? noteName(store.center) : '—';
+  $('#ver').textContent='Ton v'+VERSION;
+}
+$('#nDown').onclick=()=>{ store.center=(store.center??48)-1; save(); renderProgress(); updHeader(); B.root=null; };
+$('#nUp').onclick=()=>{ store.center=(store.center??48)+1; save(); renderProgress(); updHeader(); B.root=null; };
+$('#nReset').onclick=()=>{ if(!confirm('Obrisati sav napredak? Razina i raspon ostaju.')) return; store.days={}; store.recent=[]; save(); renderProgress(); updHeader(); };
+
+// ---------- wake lock ----------
+let wl=null;
+async function wake(){ try{ if('wakeLock' in navigator && !wl){ wl=await navigator.wakeLock.request('screen'); wl.addEventListener('release',()=>wl=null); } }catch(e){} }
+function releaseWake(){ try{ wl&&wl.release(); }catch(e){} wl=null; }
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='hidden'){ if(view==='pogodi'&&P.phase!=='idle') pStop(); if(B.on) bOff(); }
+});
+
+// ---------- main loop ----------
+let lastT=performance.now();
+function loop(now){
+  const dt=Math.min(0.1,(now-lastT)/1000); lastT=now;
+  let m=null;
+  if(analyser && ctx.state==='running'){
+    analyser.getFloatTimeDomainData(buf);
+    if(now>deafUntil){ const f=detectPitch(buf,ctx.sampleRate); m=smooth(f?ftom(f):null); }
+    else { hist=[]; }
+  }
+  if(C.on) cTick(m,dt);
+  else if(view==='pogodi') pTick(m,dt,now);
+  else if(view==='bordun') bTick(m,dt,now);
+  else if(view==='slusaj') sTick(m,dt,now);
+  requestAnimationFrame(loop);
+}
+updHeader(); renderBordun(); requestAnimationFrame(loop);
+if(store.center==null) $('#setup').classList.add('on');
+
+// ---------- service worker / auto-update ----------
+if('serviceWorker' in navigator){
+  const hadController=!!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>{
+    document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') reg.update(); });
+    setInterval(()=>reg.update(), 30*60*1000);
+  }).catch(()=>{});
+  let refreshing=false;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{
+    if(!hadController || refreshing) return; refreshing=true; location.reload();
+  });
+}
+</script>
+</body>
+</html>

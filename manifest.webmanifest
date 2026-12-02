@@ -1,0 +1,17 @@
+{
+  "id": "./",
+  "name": "Ton – pogađanje tonova",
+  "short_name": "Ton",
+  "description": "Vježba pogađanja tonova glasom uz praćenje visine u stvarnom vremenu.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f6f4ef",
+  "theme_color": "#f6f4ef",
+  "lang": "hr",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
